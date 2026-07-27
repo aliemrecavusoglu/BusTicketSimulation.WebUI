@@ -318,18 +318,36 @@ const selectGenderAndSave = (gender) => {
 const buyAllTickets = async () => {
   if (selectedSeatsWithGender.value.length === 0) return;
 
+  //LocalStroage'den JWT alıyoruz
+  const token = localStorage.getItem("userToken");
+
+  if (!token) {
+    emit(
+      "notify",
+      "Oturum süreniz dolmuş, lütfen tekrar giriş yapınız!",
+      "error",
+    );
+    return;
+  }
+
   try {
-    // Backend'e tek bir istekte tüm seçilen koltuk listesini fırlatıyoruz!
+    // Backend'e tek bir istekte tüm seçilen koltuk listesini ve JWT tokenini fırlatıyoruz!
     const response = await axios.post(
       "https://localhost:7118/api/trip/buy-tickets-bulk",
       {
         tripId: props.tripId,
         tickets: selectedSeatsWithGender.value,
       },
+      {
+        //Headers kısmına JWT tokenini ekliyoruz
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      },
     );
 
     const { message, newSeats } = response.data;
-    emit("notify", message, "success"); //"Seçtiğiniz tüm biletler başarıyla onaylandı ve satın alındı"
+    emit("notify", message || "Biletleriniz başarıyla alındı! 🚌🎉", "success");
 
     //Canlı güncelleme: Satın alınan koltukları anlık olarak occupiedSeats listesine ekliyoruz ki kullanıcı tekrar aynı koltuğu seçemesin
     if (newSeats && newSeats.length > 0) {
@@ -350,7 +368,10 @@ const buyAllTickets = async () => {
   } catch (error) {
     if (error.response && error.response.data) {
       //Eğer hata bizim ExceptionMiddleware'den ErrorResponse modeli olarak geliyorsa içindeki Message alanını oku
-      const errorMsg = error.response.data.Message || error.response.data;
+      const errorMsg =
+        error.response.data.Message ||
+        error.response.data.message ||
+        error.response.data;
       emit("notify", errorMsg, "error");
     } else {
       emit("notify", "Toplu bilet alma işleminde bir hata oluştu!", "error");

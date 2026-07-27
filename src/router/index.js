@@ -1,8 +1,59 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import LoginView from '../views/LoginView.vue'
+import RegisterView from '../views/RegisterView.vue';
+import TripsView from '../views/TripsView.vue';
+import ProfileView from '../views/ProfileView.vue';
+
+const routes = [
+  {
+    path: '/',
+    name: 'Trips',
+    component: TripsView,
+    meta: { requiresAuth: true } //Korumalı sayfa
+  },
+  {
+    path: '/login',
+    name: 'Login',
+    component: LoginView
+  },
+  {
+    path: '/register',
+    name: 'Register',
+    component: RegisterView
+  },
+  {
+    path: '/my-tickets',
+    name: 'MyTickets',
+    component: () => import('../views/MyTicketsView.vue')
+  },
+  {
+    path: '/profile',
+    name: 'Profile',
+    component: ProfileView
+  }
+];
 
 const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [],
-})
+  history: createWebHistory(),
+  routes
+});
 
-export default router
+//Yönlendirme Koruması (Navigation Guard)
+router.beforeEach((to, from, next) => {
+  const token = localStorage.getItem('userToken');
+
+  // 1. Durum: Giriş yapılmamışsa ve korumalı sayfaya gidiliyorsa -> /login
+  if (to.meta.requiresAuth && !token) {
+    return next('/login');
+  }
+
+  // 2. Durum: Giriş yapılmışsa ve login/register sayfasına gidiliyorsa -> Ana sayfa
+  if ((to.path === '/login' || to.path === '/register') && token) {
+    return next('/');
+  }
+
+  // 3. Durum: Diğer tüm durumlarda geçişe izin ver
+  next();
+});
+
+export default router;
