@@ -26,7 +26,7 @@
           </li>
 
           <!-- Giriş Yapılmamışsa Gösterilecek Linkler -->
-          <template v-if="!isLoggedIn">
+          <template v-if="!userStore.isAuthenticated">
             <li class="nav-item ms-lg-2">
               <router-link
                 class="btn btn-outline-light btn-sm px-3"
@@ -46,7 +46,9 @@
           <template v-else>
             <li class="nav-item">
               <router-link class="nav-link fw-semibold" to="/profile">
-                <i class="bi bi-person-circle me-1"></i>Profilim
+                <i class="bi bi-person-circle me-1"></i>
+                <!-- Kullanıcının adı tanımlıysa adını göster, yoksa "Profilim" yaz -->
+                {{ userStore.fullName || "Profilim" }}
               </router-link>
             </li>
             <li class="nav-item ms-lg-2">
@@ -70,31 +72,24 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
-import { useRouter, useRoute } from "vue-router";
-import { authService } from "../services/AuthService";
+import { onMounted } from "vue";
+import { useRouter } from "vue-router";
+import { useUserStore } from "../stores/userStore";
 
 const router = useRouter();
-const route = useRoute();
-const isLoggedIn = ref(false);
+const userStore = useUserStore();
 
-// Token durumunu kontrol eden yardımcı fonksiyon
-const checkLoginStatus = () => {
-  isLoggedIn.value = !!localStorage.getItem("userToken");
-};
-
-//Sayfa her değiştiğinde (örneğin /login'den / sayfasına geçildiğinde) token durumunu tekrar kontrol et
-watch(
-  () => route.path,
-  () => {
-    checkLoginStatus();
-  },
-  { immediate: true },
-);
+onMounted(() => {
+  // Uygulama yüklendiğinde token varsa ve kullanıcı verisi henüz çekilmediyse kullanıcı profilini getir
+  if (userStore.isAuthenticated && !userStore.user) {
+    userStore.fetchUserProfile().catch((err) => {
+      console.error("Navbar profil yükleme hatası:", err);
+    });
+  }
+});
 
 const handleLogout = () => {
-  authService.logout();
-  isLoggedIn.value = false;
+  userStore.logout(); // Pinia içindeki logout hem store'u hem localStorage'ı temizler
   router.push("/login");
 };
 </script>

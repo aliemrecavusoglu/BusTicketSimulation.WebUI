@@ -9,27 +9,31 @@ const routes = [
     path: '/',
     name: 'Trips',
     component: TripsView,
-    meta: { requiresAuth: true } //Korumalı sayfa
+    meta: { requiresAuth: true } //Korumalı sayfa (Kullanıcının giriş yapmasını zorunlu kılar)
   },
   {
     path: '/login',
     name: 'Login',
-    component: LoginView
+    component: LoginView,
+    meta: { requiresGuest: true } //Sadece giriş yapmamış kullanıcılara gösterilir
   },
   {
     path: '/register',
     name: 'Register',
-    component: RegisterView
+    component: RegisterView,
+    meta: { requiresGuest: true }
   },
   {
     path: '/my-tickets',
     name: 'MyTickets',
-    component: () => import('../views/MyTicketsView.vue')
+    component: () => import('../views/MyTicketsView.vue'),
+    meta: { requiresAuth: true } //Korumalı sayfa
   },
   {
     path: '/profile',
     name: 'Profile',
-    component: ProfileView
+    component: ProfileView,
+    meta: { requiresAuth: true } //Korumalı sayfa
   }
 ];
 
@@ -42,17 +46,17 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const token = localStorage.getItem('userToken');
 
-  // 1. Durum: Giriş yapılmamışsa ve korumalı sayfaya gidiliyorsa -> /login
+  //1. Durum: Giriş yapılmamışsa ve korumalı sayfaya gidiliyorsa -> /login
   if (to.meta.requiresAuth && !token) {
     return next('/login');
   }
 
-  // 2. Durum: Giriş yapılmışsa ve login/register sayfasına gidiliyorsa -> Ana sayfa
+  //2. Durum: Giriş yapılmışsa ve login/register sayfasına gidiliyorsa -> Ana sayfa
   if ((to.path === '/login' || to.path === '/register') && token) {
     return next('/');
   }
 
-  // 3. Durum: Diğer tüm durumlarda geçişe izin ver
+  //3. Durum: Diğer tüm durumlarda geçişe izin ver
   next();
 });
 

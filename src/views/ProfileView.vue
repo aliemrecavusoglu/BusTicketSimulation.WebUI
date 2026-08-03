@@ -1,122 +1,120 @@
 <template>
-  <div class="container mt-5">
-    <div class="row justify-content-center">
-      <!--1. Kart: Profil Bilgilerim -->
-      <div class="col-md-6">
-        <div class="card shadow-sm border-0 rounded-3 h-100">
-          <div class="card-header bg-primary text-white">
-            <h4 class="mb-0 fs-5">👤 Profil Bilgilerim</h4>
+  <div class="profile-container">
+    <h2>Profil Ayarları</h2>
+
+    <!-- Yükleniyor Ekranı (Sayfa ilk açılırken) -->
+    <div v-if="loading" class="full-page-spinner">
+      <div class="spinner"></div>
+      <p>Profil bilgileri yükleniyor...</p>
+    </div>
+
+    <div v-else class="profile-content">
+      <!-- Profil Bilgileri Formu -->
+      <div class="card">
+        <h3>Kişisel Bilgiler</h3>
+        <form @submit.prevent="updateProfile">
+          <div class="form-group">
+            <label>Ad</label>
+            <input
+              v-model.trim="user.firstName"
+              type="text"
+              required
+              placeholder="Adınız"
+            />
           </div>
-          <div class="card-body">
-            <!--Yükleniyor Durumu-->
-            <div v-if="loading" class="text-center my-3">
-              <div div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">Yükleniyor...</span>
-              </div>
-            </div>
 
-            <!--Profil Formu-->
-            <form v-else @submit.prevent="updateProfile">
-              <div class="mb-3">
-                <label class="form-label fw-bold">Ad</label>
-                <input
-                  type="text"
-                  v-model="user.firstName"
-                  class="form-control"
-                  required
-                />
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label fw-bold">Soyad</label>
-                <input
-                  type="text"
-                  v-model="user.lastName"
-                  class="form-control"
-                  required
-                />
-              </div>
-
-              <div class="mb-3">
-                <label class="form-label fw-bold">E-posta</label>
-                <input
-                  type="email"
-                  v-model="user.email"
-                  class="form-control"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                class="btn btn-primary w-100 mt-2"
-                :disabled="saving"
-              >
-                <span
-                  v-if="saving"
-                  class="spinner-border spinner-border-sm me-2"
-                ></span>
-                💾 Bilgileri Güncelle
-              </button>
-            </form>
+          <div class="form-group">
+            <label>Soyad</label>
+            <input
+              v-model.trim="user.lastName"
+              type="text"
+              required
+              placeholder="Soyadınız"
+            />
           </div>
-        </div>
+
+          <div class="form-group">
+            <label>E-posta</label>
+            <input
+              v-model.trim="user.email"
+              type="email"
+              required
+              placeholder="E-posta adresiniz"
+            />
+          </div>
+
+          <button type="submit" :disabled="saving" class="btn btn-primary">
+            <span v-if="saving" class="btn-spinner"></span>
+            <span>{{
+              saving ? "Güncelleniyor..." : "Bilgileri Güncelle"
+            }}</span>
+          </button>
+        </form>
       </div>
 
-      <!--2. Kart: Şifre Değiştir -->
-      <div class="col-md-6 mb-4">
-        <div class="card shadow-sm border-0 rounded-3 h-100">
-          <div class="card-header bg-warning text-dark">
-            <h4 class="mb-0 fs-5">🔑 Şifre Değiştir</h4>
+      <!-- Şifre Değiştirme Formu -->
+      <div class="card mt-4">
+        <h3>Şifre Değiştir</h3>
+        <form @submit.prevent="changePassword">
+          <div class="form-group">
+            <label>Mevcut Şifre</label>
+            <input
+              v-model="passwordForm.currentPassword"
+              type="password"
+              required
+              placeholder="Mevcut şifreniz"
+            />
           </div>
-          <div class="card-body">
-            <form @submit.prevent="changePassword">
-              <div class="mb-3">
-                <label class="form-label fw-bold">Mevcut Şifre</label>
-                <input
-                  type="password"
-                  v-model="passwordForm.currentPassword"
-                  class="form-control"
-                  placeholder="********"
-                  required
-                />
-              </div>
 
-              <div class="mb-3">
-                <label class="form-label fw-bold">Yeni Şifre</label>
-                <input
-                  type="password"
-                  v-model="passwordForm.newPassword"
-                  class="form-control"
-                  placeholder="********"
-                  required
-                />
-              </div>
-
-              <button
-                type="submit"
-                class="btn btn-warning w-100 mt-3 fw-bold"
-                :disabled="changingPassword"
-              >
-                <span
-                  v-if="changingPassword"
-                  class="spinner-border spinner-border-sm me-2"
-                ></span>
-                🔒 Şifreyi Güncelle
-              </button>
-            </form>
+          <div class="form-group">
+            <label>Yeni Şifre</label>
+            <input
+              v-model="passwordForm.newPassword"
+              type="password"
+              required
+              minlength="6"
+              placeholder="Yeni şifreniz (En az 6 karakter)"
+            />
           </div>
-        </div>
+
+          <div class="form-group">
+            <label>Yeni Şifre (Tekrar)</label>
+            <input
+              v-model="passwordForm.confirmPassword"
+              type="password"
+              required
+              placeholder="Yeni şifrenizi doğrulayın"
+            />
+          </div>
+
+          <button
+            type="submit"
+            :disabled="changingPassword"
+            class="btn btn-secondary"
+          >
+            <span v-if="changingPassword" class="btn-spinner"></span>
+            <span>{{
+              changingPassword ? "Değiştiriliyor..." : "Şifreyi Değiştir"
+            }}</span>
+          </button>
+        </form>
       </div>
     </div>
   </div>
 </template>
 
 <script>
-import axios from "axios";
+import api from "../services/api";
+import { useToast } from "vue-toastification";
+import { useUserStore } from "../stores/userStore";
 
 export default {
   name: "ProfileView",
+  setup() {
+    const toast = useToast();
+    const userStore = useUserStore(); //Pinia store entegrasyonu
+    return { toast, userStore };
+  },
   data() {
     return {
       user: {
@@ -127,6 +125,7 @@ export default {
       passwordForm: {
         currentPassword: "",
         newPassword: "",
+        confirmPassword: "",
       },
       loading: true,
       saving: false,
@@ -137,83 +136,81 @@ export default {
     this.fetchUserProfile();
   },
   methods: {
+    //Profil bilgilerini getir
     async fetchUserProfile() {
       try {
-        const token = localStorage.getItem("userToken");
-
-        if (!token) {
-          alert("Lütfen önce giriş yapınız!");
-          this.$router.push("/login");
-          return;
-        }
-
-        const response = await axios.get("https://localhost:7118/api/user/me", {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
-
-        this.user = response.data;
+        //Store üzerinden profil çekiliyor
+        const data = await this.userStore.fetchUserProfile();
+        this.user = { ...data };
       } catch (error) {
-        console.error("Profil bilgileri alınamadı:", error);
-        alert("Profil bilgileri yüklenirken bir hata oluştu.");
+        this.toast.error("Profil bilgileri yüklenirken bir hata oluştu.");
       } finally {
         this.loading = false;
       }
     },
 
-    //Profil bilgilerini güncelleme fonksiyonu
+    //Profil güncelle
     async updateProfile() {
       this.saving = true;
       try {
-        const token = localStorage.getItem("userToken");
+        const response = await api.put("/user/update-profile", this.user);
 
-        const response = await axios.put(
-          "https://localhost:7118/api/user/update-profile",
-          this.user,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          },
+        //Güncellenen veriyi pinia store'a push ediyoruz böylece navbar ve tüm uygulama anında güncelleniyor
+        this.userStore.setUserProfile(this.user);
+
+        this.toast.success(
+          response.data.message || "Profiliniz başarıyla güncellendi. ✅",
         );
-
-        alert(response.data.message || "Profiliniz başarıyla güncellendi. ✅");
       } catch (error) {
         console.error("Profil güncellenemedi:", error);
-        alert("Profil güncellenirken bir hata oluştu! Lütfen tekrar deneyin.");
+        this.toast.error("Profil güncellenirken bir hata oluştu!");
       } finally {
         this.saving = false;
       }
     },
 
-    //Şifre değiştirme fonksiyonu
+    //Şifre değiştir
     async changePassword() {
+      if (this.passwordForm.newPassword !== this.passwordForm.confirmPassword) {
+        this.toast.warning("Yeni şifreler birbiriyle eşleşmiyor!");
+        return;
+      }
+
+      if (this.passwordForm.newPassword.length < 6) {
+        this.toast.warning("Yeni şifre en az 6 karakter olmalıdır!");
+        return;
+      }
+
       this.changingPassword = true;
       try {
-        const token = localStorage.getItem("userToken");
+        const payload = {
+          currentPassword: this.passwordForm.currentPassword,
+          newPassword: this.passwordForm.newPassword,
+        };
 
-        const response = await axios.put(
-          "https://localhost:7118/api/user/change-password",
-          this.passwordForm,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          },
+        const response = await api.put("/user/change-password", payload);
+
+        this.toast.success(
+          response.data.message ||
+            "Şifreniz başarıyla değiştirildi. Güvenliğiniz için tekrar giriş yapmalısınız. ✅",
         );
 
-        alert(response.data.message || "Şifreniz başarıyla değiştirildi. ✅");
-
-        //Şifre değiştirildikten sonra formu temizle
         this.passwordForm.currentPassword = "";
         this.passwordForm.newPassword = "";
+        this.passwordForm.confirmPassword = "";
+
+        //Oturum kapatılıyor ve /login sayfasına yönlendiriliyor
+        setTimeout(() => {
+          this.userStore.logout(); //Hem localStorage.removeItem("userToken") yapıyor hem de Pinia'yı temizliyor
+          this.$router.push("/login");
+        }, 1500);
       } catch (error) {
         console.error("Şifre değiştirilemedi:", error);
-        alert(
+        const errorMsg =
+          error.response?.data?.message ||
           error.response?.data ||
-            "Şifre değiştirme işlemi başarısız oldu. Mevcut şifrenizi kontrol edin. ❌",
-        );
+          "Şifre değiştirme başarısız! Mevcut şifrenizi kontrol edin.";
+        this.toast.error(errorMsg);
       } finally {
         this.changingPassword = false;
       }
@@ -221,4 +218,110 @@ export default {
   },
 };
 </script>
-  
+
+<style scoped>
+.profile-container {
+  max-width: 600px;
+  margin: 30px auto;
+  padding: 0 15px;
+}
+
+.card {
+  background: #ffffff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.mt-4 {
+  margin-top: 24px;
+}
+
+.form-group {
+  margin-bottom: 18px;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-weight: 600;
+  margin-bottom: 6px;
+  color: #333;
+}
+
+.form-group input {
+  padding: 12px;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: #007bff;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 600;
+  transition: opacity 0.2s;
+}
+
+.btn:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background-color: #007bff;
+  color: white;
+}
+
+.btn-secondary {
+  background-color: #28a745;
+  color: white;
+}
+
+/* Spinner Animasyonları */
+.full-page-spinner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 50px 0;
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid #f3f3f3;
+  border-top: 4px solid #007bff;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #ffffff;
+  border-top: 2px solid transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+</style>

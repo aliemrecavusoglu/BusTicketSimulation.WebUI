@@ -30,8 +30,18 @@
           />
         </div>
 
-        <button type="submit" class="btn btn-primary w-100 fw-bold mt-2">
-          Giriş Yap
+        <button
+          type="submit"
+          :disabled="loading"
+          class="btn btn-primary w-100 fw-bold mt-2 d-flex align-items-center justify-content-center gap-2"
+        >
+          <span
+            v-if="loading"
+            class="spinner-border spinner-border-sm"
+            role="status"
+            aria-hidden="true"
+          ></span>
+          <span>{{ loading ? "Giriş Yapılıyor..." : "Giriş Yap" }}</span>
         </button>
       </form>
 
@@ -50,11 +60,16 @@
 <script setup>
 import { ref, inject } from "vue";
 import { useRouter } from "vue-router";
-import { authService } from "../services/AuthService";
+import { useUserStore } from "../stores/userStore";
+import { useToast } from "vue-toastification";
 
 const router = useRouter();
-const showNotification = inject("showNotification");
+const userStore = useUserStore();
+const toast = useToast();
+const showNotification = inject("showNotification", null);
+
 const errorMessage = ref("");
+const loading = ref(false);
 
 const form = ref({
   email: "",
@@ -62,20 +77,35 @@ const form = ref({
 });
 
 const handleLogin = async () => {
+  loading.value = true;
   try {
     errorMessage.value = "";
-    await authService.login(form.value);
+
+    //Pinia Store üzerindeki login aksiyonunu çağırıyoruz
+    //Bu aksiyon token'ı kaydedip arka planda profil verilerini otomatik çeker
+    await userStore.login(form.value);
 
     if (showNotification) {
       showNotification("Giriş başarılı! Hoş geldiniz 🎉", "success");
+    } else if (toast) {
+      toast.success("Giriş başarılı! Hoş geldiniz 🎉");
     }
 
-    // Giriş başarılı olunca ana sayfaya (seferler sayfasına) yönlendiriyoruz
+    //Giriş başarılı olunca ana sayfaya (seferler sayfasına) yönlendiriyoruz
     router.push("/");
   } catch (error) {
-    errorMessage.value =
+    const errorMsg =
+      error.response?.data?.message ||
       error.response?.data ||
       "Giriş başarısız. Lütfen bilgilerinizi kontrol edin!";
+
+    errorMessage.value = errorMsg;
+
+    if (toast) {
+      toast.error(errorMsg);
+    }
+  } finally {
+    loading.value = false;
   }
 };
 </script>

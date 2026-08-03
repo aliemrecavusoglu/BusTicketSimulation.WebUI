@@ -192,48 +192,91 @@
       <!-- Büyük Toplu Onay Butonu -->
       <button
         class="btn btn-success fw-bold px-5 py-2 shadow-sm w-100"
-        @click="buyAllTickets"
+        @click="showPassengerModal = true"
       >
-        Koltukları Onayla ve Devam Et <i class="bi bi-arrow-right-short"></i>
+        Koltukları Onayla ve Yolcu Bilgilerini Gir
+        <i class="bi bi-arrow-right-short"></i>
       </button>
     </div>
+
+    <!-- Ödeme Modalı (Kredi Kartı Formu) -->
+    <PaymentModal
+      :show="showPaymentModal"
+      :selected-seats="selectedSeatsWithGender"
+      @close="showPaymentModal = false"
+      @payment-success="handlePaymentSuccess"
+    />
+
+    <!-- Dijital Bilet Modalı -->
+    <TicketModal
+      :show="showTicketModal"
+      :pnr="generatedPnr"
+      :summary="ticketSummary"
+      @close="showTicketModal = false"
+    />
+
+    <!-- Yolcu Bilgileri Modalı -->
+    <PassengerModal
+      :show="showPassengerModal"
+      :selected-seats="selectedSeatsWithGender"
+      @close="showPassengerModal = false"
+      @proceed-payment="handlePassengerDetailsComplete"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from "vue";
-import axios from "axios";
+import PaymentModal from "./PaymentModal.vue";
+import TicketModal from "./TicketModal.vue";
+import PassengerModal from "./PassengerModal.vue";
+import api from "../services/api";
 
 //Dışarıdan gelen veriler
 const props = defineProps({
   seatCount: {
     type: Number,
-    default: 40, // Eğer dışarıdan bir şey gönderilmezse 40'lık düzen çalışır
+    default: 40, //Eğer dışarıdan bir şey gönderilmezse 40'lık düzen çalışır
   },
   busType: {
     type: String,
-    default: "2+2", // Eğer dışarıdan bir şey gönderilmezse 2+2'lik düzen çalışır
+    default: "2+2", //Eğer dışarıdan bir şey gönderilmezse 2+2'lik düzen çalışır
   },
   occupiedSeats: {
     type: Array,
-    default: () => [], // Eğer dışarıdan bir şey gönderilmezse boş bir dizi döner
+    default: () => [], //Eğer dışarıdan bir şey gönderilmezse boş bir dizi döner
   },
   tripId: {
     type: String,
-    required: true, // tripId prop'u zorunlu hale getirildi
+    required: true, //tripId prop'u zorunlu hale getirildi
   },
 });
 
 const selectedSeats = ref([]); //Seçilen koltuk numaralarını hafızada tutar
 const activeSeat = ref(null); //Cinsiyet seçimi yapılmakta olan anlık aktif koltuğu hafızada tutar
 const selectedSeatsWithGender = ref([]); //Seçilen koltukları ve cinsiyetlerini tutacak liste
-const emit = defineEmits(["notify"]); //Üst bileşene bildirim sinyali göndermek için
+const emit = defineEmits(["notify", "tickets-purchased"]); //Üst bileşene bildirim sinyali göndermek için
+
+//Ödeme ve Bilet Modal Durumları
+const showPaymentModal = ref(false);
+const showTicketModal = ref(false);
+const generatedPnr = ref("");
+const ticketSummary = ref({ seats: [], date: "" });
+const showPassengerModal = ref(false); //Yolcu bilgileri modalının görünürlüğünü kontrol eder
+const finalTicketsData = ref([]); //Yolcu bilgileriyle doldurulmuş biletler
+
+//Yolcu bilgileri doldurulup onaylandığında çalışır
+const handlePassengerDetailsComplete = (passengersData) => {
+  finalTicketsData.value = passengersData; //Yolcu bilgilerini (İsim, TC vb.) hafızaya al
+  showPassengerModal.value = false; //Yolcu modalını kapat
+  showPaymentModal.value = true; //Ödeme modalını aç
+};
 
 //Güvenli BusType: Dışarıdan gelen busType prop'unun boşkularını(trim) ve içindeki boşlukları(replace) kaldırır
 const safeBusType = computed(() => {
   if (!props.busType) return "2+2";
 
-  // Metnin başındaki/sonundaki boşlukları siler ve içindeki " 2 + 1 " gibi boşlukları "2+1" yapar
+  //Metnin başındaki/sonundaki boşlukları siler ve içindeki " 2 + 1 " gibi boşlukları "2+1" yapar
   const cleanType = props.busType.trim().replace(/\s+/g, "");
 
   return cleanType === "2+1" ? "2+1" : "2+2";
@@ -271,7 +314,6 @@ const getSeatButtonClass = (seatNumber) => {
       : "btn-danger text-white";
   }
 
-  //Eğer koltuk boşsa gri renkte gösterir
   return "btn-outline-secondary";
 };
 
@@ -314,67 +356,75 @@ const selectGenderAndSave = (gender) => {
   activeSeat.value = null;
 };
 
+//Rastgele PNR Kodu Üretici
+const generatePNR = () => {
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  let result = "TR-";
+  for (let i = 0; i < 5; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+};
+
+//Ödeme başarılı olduğunda bilet satın alma isteği atan fonksiyon
+const handlePaymentSuccess = async () => {
+  showPaymentModal.value = false;
+  await buyAllTickets();
+};
+
 //Yeşil butona basıldığında toplu bilet isteği atan fonksiyon
 const buyAllTickets = async () => {
   if (selectedSeatsWithGender.value.length === 0) return;
 
-  //LocalStroage'den JWT alıyoruz
-  const token = localStorage.getItem("userToken");
+  try {
+    const response = await api.post("/trip/buy-tickets-bulk", {
+      tripId: props.tripId,
+      tickets: finalTicketsData.value,
+    });
 
-  if (!token) {
+    const responseMsg = response.data.Message || response.data.message;
+    const purchasedSeats =
+      response.data.NewSeats || response.data.newSeats || [];
+
     emit(
       "notify",
-      "Oturum süreniz dolmuş, lütfen tekrar giriş yapınız!",
-      "error",
-    );
-    return;
-  }
-
-  try {
-    // Backend'e tek bir istekte tüm seçilen koltuk listesini ve JWT tokenini fırlatıyoruz!
-    const response = await axios.post(
-      "https://localhost:7118/api/trip/buy-tickets-bulk",
-      {
-        tripId: props.tripId,
-        tickets: selectedSeatsWithGender.value,
-      },
-      {
-        //Headers kısmına JWT tokenini ekliyoruz
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
+      responseMsg || "Biletleriniz başarıyla alındı! 🚌🎉",
+      "success",
     );
 
-    const { message, newSeats } = response.data;
-    emit("notify", message || "Biletleriniz başarıyla alındı! 🚌🎉", "success");
-
-    //Canlı güncelleme: Satın alınan koltukları anlık olarak occupiedSeats listesine ekliyoruz ki kullanıcı tekrar aynı koltuğu seçemesin
-    if (newSeats && newSeats.length > 0) {
-      newSeats.forEach((seat) => {
-        props.occupiedSeats.push({
-          seatNumber: seat.seatNumber,
-          gender: seat.gender,
-        });
-      });
+    //Canlı güncelleme: Ana sayfaya boş olmayan bir liste gönderdiğimizden emin oluyoruz
+    if (purchasedSeats.length > 0) {
+      emit("tickets-purchased", purchasedSeats);
     }
+
+    //Modal Bilgilerini Hazırla ve Modalı Aç
+    ticketSummary.value = {
+      seats: selectedSeatsWithGender.value.map((s) => `#${s.seatNumber}`),
+      date:
+        new Date().toLocaleDateString("tr-TR") +
+        " " +
+        new Date().toLocaleTimeString("tr-TR", {
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+    };
+    generatedPnr.value = generatePNR();
+    showTicketModal.value = true;
 
     //İşlem başarılıysa temizlik
     selectedSeatsWithGender.value = [];
     selectedSeats.value = [];
     activeSeat.value = null;
-
-    // Backend Middleware'inden gelen doğrulama/hata mesajlarını yakalar ve kullanıcıya gösterir
   } catch (error) {
     if (error.response && error.response.data) {
-      //Eğer hata bizim ExceptionMiddleware'den ErrorResponse modeli olarak geliyorsa içindeki Message alanını oku
       const errorMsg =
         error.response.data.Message ||
         error.response.data.message ||
         error.response.data;
       emit("notify", errorMsg, "error");
     } else {
-      emit("notify", "Toplu bilet alma işleminde bir hata oluştu!", "error");
+      //Sadece ağ bağlantısı gerçekten koptuğunda burası çalışacak
+      emit("notify", "Bağlantı hatası: İşlem tamamlanamadı!", "error");
     }
   }
 };
@@ -392,9 +442,9 @@ defineExpose({
 });
 </script>
 
-<style>
+<style scoped>
 .seat-btn {
-  height: 32px;
+  height: 34px;
   font-size: 12px;
   padding: 0;
   display: inline-flex;
@@ -403,7 +453,27 @@ defineExpose({
   transition: all 0.2s ease;
   white-space: nowrap;
 }
-.seat-btn:hover {
+.seat-btn:hover:not(:disabled) {
   transform: scale(1.1);
+}
+.bus-container {
+  max-width: 280px;
+  margin: 0 auto;
+}
+
+/* MOBİL EKRAN İÇİN UYUMLULUK */
+@media (max-width: 576px) {
+  .bus-container {
+    max-width: 100% !important;
+    padding: 10px !important;
+  }
+  .seat-btn {
+    font-size: 11px;
+    height: 32px;
+  }
+  .cinsiyet-btn {
+    font-size: 11px;
+    padding: 0.25rem 0.5rem;
+  }
 }
 </style>

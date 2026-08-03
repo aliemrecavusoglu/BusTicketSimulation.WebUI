@@ -45,11 +45,11 @@
 import { ref, provide } from "vue";
 import Navbar from "./components/Navbar.vue";
 
-// Toast bildirim durumunu tutan reaktif nesne
+//Toast bildirim durumunu tutan reaktif nesne
 const toast = ref({
   show: false,
   message: "",
-  type: "success", // 'success' veya 'error'
+  type: "success", //'success' veya 'error'
 });
 
 const showNotification = (message, type = "success") => {
@@ -57,13 +57,14 @@ const showNotification = (message, type = "success") => {
   toast.value.type = type;
   toast.value.show = true;
 
-  // 5 saniye sonra bildirimi otomatik olarak gizle
+  //5 saniye sonra bildirimi otomatik olarak gizle
   setTimeout(() => {
     toast.value.show = false;
   }, 5000);
 };
 
-// Alt bileşenler için bildirimi erişilebilir yapıyoruz
+//Alt bileşenler için bildirimi erişilebilir yapıyoruz
+//provide ile props'a gerek kalmadan hangi alt bileşen inject('showNotification') dediği an bileşen bu fonksiyona erişebilir ve bildirim gösterebilir
 provide("showNotification", showNotification);
 </script>
 
