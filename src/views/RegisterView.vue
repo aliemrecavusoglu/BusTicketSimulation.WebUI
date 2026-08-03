@@ -16,7 +16,7 @@
               v-model="form.firstName"
               type="text"
               class="form-control"
-              placeholder="Ali"
+              placeholder="Emre"
               required
             />
           </div>
@@ -39,7 +39,7 @@
             v-model="form.email"
             type="email"
             class="form-control"
-            placeholder="ali@deneme.com"
+            placeholder="emre@deneme.com"
             required
           />
         </div>
