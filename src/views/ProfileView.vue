@@ -17,6 +17,7 @@
             <label>Ad</label>
             <input
               v-model.trim="user.firstName"
+              @input="user.firstName = user.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
               type="text"
               required
               placeholder="Adınız"
@@ -27,6 +28,7 @@
             <label>Soyad</label>
             <input
               v-model.trim="user.lastName"
+              @input="user.lastName = user.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
               type="text"
               required
               placeholder="Soyadınız"
@@ -151,6 +153,11 @@ export default {
 
     //Profil güncelle
     async updateProfile() {
+      if (this.user.firstName.trim().length < 2 || this.user.lastName.trim().length < 2) {
+        this.toast.warning("Ad ve soyad alanları en az 2 harf olmalıdır!");
+        return;
+      }
+
       this.saving = true;
       try {
         const response = await api.put("/user/update-profile", this.user);

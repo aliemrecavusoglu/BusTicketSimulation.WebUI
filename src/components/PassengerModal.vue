@@ -47,6 +47,7 @@
                   >
                   <input
                     v-model="seat.firstName"
+                    @input="seat.firstName = seat.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
                     type="text"
                     class="form-control"
                     required
@@ -60,6 +61,7 @@
                   >
                   <input
                     v-model="seat.lastName"
+                    @input="seat.lastName = seat.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
                     type="text"
                     class="form-control"
                     required

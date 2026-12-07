@@ -14,6 +14,7 @@
             <label class="form-label fw-semibold">Ad</label>
             <input
               v-model="form.firstName"
+              @input="form.firstName = form.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
               type="text"
               class="form-control"
               placeholder="Emre"
@@ -25,6 +26,7 @@
             <label class="form-label fw-semibold">Soyad</label>
             <input
               v-model="form.lastName"
+              @input="form.lastName = form.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
               type="text"
               class="form-control"
               placeholder="Yılmaz"

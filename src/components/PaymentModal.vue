@@ -54,7 +54,8 @@
                 >Kart Üzerindeki İsim</label
               >
               <input
-                v-model="cardHolder"
+                :value="cardHolder"
+                @input="formatCardHolder"
                 type="text"
                 class="form-control"
                 placeholder="Ad Soyad"
@@ -155,6 +156,11 @@ const cvc = ref("");
 const isProcessing = ref(false);
 const errorMessage = ref("");
 
+//Kart Üzerindeki İsim Biçimlendirme
+const formatCardHolder = (e) => {
+  cardHolder.value = e.target.value.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, "");
+};
+
 //Kart Numarası Biçimlendirme
 const formatCardNumber = (e) => {
   let value = e.target.value.replace(/\D/g, ""); //Rakam dışındaki her şeyi sil
@@ -189,8 +195,10 @@ const isFormValid = computed(() => {
   //Kart Numarası: Tam 16 haneli rakam olmalı
   const isCardValid = rawCardNumber.length === 16;
 
-  //Kart Üzerindeki İsim: En az 3 karakter olmalı
-  const isNameValid = cardHolder.value.trim().length >= 3;
+  //Kart Üzerindeki İsim: En az 3 karakter ve sadece harf/boşluk olmalı
+  const isNameValid =
+    cardHolder.value.trim().length >= 3 &&
+    /^[a-zA-ZçğıöşüÇĞİÖŞÜ\s]+$/.test(cardHolder.value.trim());
 
   //CVC: Tam 3 haneli rakam olmalı
   const isCvcValid = cvc.value.length === 3;
@@ -201,7 +209,7 @@ const isFormValid = computed(() => {
     const m = parseInt(month, 10);
     const y = parseInt(year, 10);
 
-    // eçerli tarihi alıyoruz
+    // Geçerli tarihi alıyoruz
     const currentDate = new Date();
     const currentYear = currentDate.getFullYear() % 100;
     const currentMonth = currentDate.getMonth() + 1;
