@@ -15,34 +15,21 @@
         <form @submit.prevent="updateProfile">
           <div class="form-group">
             <label>Ad</label>
-            <input
-              v-model.trim="user.firstName"
-              @input="user.firstName = user.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
-              type="text"
-              required
-              placeholder="Adınız"
-            />
+            <input v-model.trim="user.firstName"
+              @input="user.firstName = user.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')" type="text" required
+              placeholder="Adınız" />
           </div>
 
           <div class="form-group">
             <label>Soyad</label>
-            <input
-              v-model.trim="user.lastName"
-              @input="user.lastName = user.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
-              type="text"
-              required
-              placeholder="Soyadınız"
-            />
+            <input v-model.trim="user.lastName"
+              @input="user.lastName = user.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')" type="text" required
+              placeholder="Soyadınız" />
           </div>
 
           <div class="form-group">
             <label>E-posta</label>
-            <input
-              v-model.trim="user.email"
-              type="email"
-              required
-              placeholder="E-posta adresiniz"
-            />
+            <input v-model.trim="user.email" type="email" required placeholder="E-posta adresiniz" />
           </div>
 
           <button type="submit" :disabled="saving" class="btn btn-primary">
@@ -60,40 +47,22 @@
         <form @submit.prevent="changePassword">
           <div class="form-group">
             <label>Mevcut Şifre</label>
-            <input
-              v-model="passwordForm.currentPassword"
-              type="password"
-              required
-              placeholder="Mevcut şifreniz"
-            />
+            <input v-model="passwordForm.currentPassword" type="password" required placeholder="Mevcut şifreniz" />
           </div>
 
           <div class="form-group">
             <label>Yeni Şifre</label>
-            <input
-              v-model="passwordForm.newPassword"
-              type="password"
-              required
-              minlength="6"
-              placeholder="Yeni şifreniz (En az 6 karakter)"
-            />
+            <input v-model="passwordForm.newPassword" type="password" required minlength="6"
+              placeholder="Yeni şifreniz (En az 6 karakter)" />
           </div>
 
           <div class="form-group">
             <label>Yeni Şifre (Tekrar)</label>
-            <input
-              v-model="passwordForm.confirmPassword"
-              type="password"
-              required
-              placeholder="Yeni şifrenizi doğrulayın"
-            />
+            <input v-model="passwordForm.confirmPassword" type="password" required
+              placeholder="Yeni şifrenizi doğrulayın" />
           </div>
 
-          <button
-            type="submit"
-            :disabled="changingPassword"
-            class="btn btn-secondary"
-          >
+          <button type="submit" :disabled="changingPassword" class="btn btn-secondary">
             <span v-if="changingPassword" class="btn-spinner"></span>
             <span>{{
               changingPassword ? "Değiştiriliyor..." : "Şifreyi Değiştir"
@@ -199,7 +168,7 @@ export default {
 
         this.toast.success(
           response.data.message ||
-            "Şifreniz başarıyla değiştirildi. Güvenliğiniz için tekrar giriş yapmalısınız. ✅",
+          "Şifreniz başarıyla değiştirildi. Güvenliğiniz için tekrar giriş yapmalısınız. ✅",
         );
 
         this.passwordForm.currentPassword = "";
@@ -327,6 +296,7 @@ export default {
   0% {
     transform: rotate(0deg);
   }
+
   100% {
     transform: rotate(360deg);
   }

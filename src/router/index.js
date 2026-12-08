@@ -3,6 +3,8 @@ import LoginView from '../views/LoginView.vue'
 import RegisterView from '../views/RegisterView.vue';
 import TripsView from '../views/TripsView.vue';
 import ProfileView from '../views/ProfileView.vue';
+import AdminView from '../views/AdminView.vue';
+import { useUserStore } from '../stores/userStore';
 
 const routes = [
   {
@@ -34,7 +36,13 @@ const routes = [
     name: 'Profile',
     component: ProfileView,
     meta: { requiresAuth: true } //Korumalı sayfa
-  }
+  },
+  {
+    path: '/admin',
+    name: 'Admin',
+    component: AdminView,
+    meta: { requiresAuth: true, requiresAdmin: true } //Korumalı sayfa ve sadece admin kullanıcılar için
+  },
 ];
 
 const router = createRouter({
@@ -43,8 +51,9 @@ const router = createRouter({
 });
 
 //Yönlendirme Koruması (Navigation Guard)
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
   const token = localStorage.getItem('userToken');
+  const userStore = useUserStore();
 
   //1. Durum: Giriş yapılmamışsa ve korumalı sayfaya gidiliyorsa -> /login
   if (to.meta.requiresAuth && !token) {
@@ -56,7 +65,24 @@ router.beforeEach((to, from, next) => {
     return next('/');
   }
 
-  //3. Durum: Diğer tüm durumlarda geçişe izin ver
+  //3. Durum: Admin yetkisi gerektiren sayfaya gidiliyorsa rol bilgisini doğrula
+  if (to.meta.requiresAdmin) {
+    //Sayfa yenilendiyse ve kullanıcı profili henüz çekilmediyse önce profili getir
+    if (token && !userStore.user) {
+      try {
+        await userStore.fetchUserProfile();
+      } catch {
+        return next('/login');
+      }
+    }
+
+    //Kullanıcı admin değilse ana sayfaya yönlendir
+    if (!userStore.isAdmin) {
+      return next('/');
+    }
+  }
+
+  //4. Durum: Diğer tüm durumlarda geçişe izin ver
   next();
 });
 

@@ -10,31 +10,18 @@
 
     <!-- Global Toast Bildirimi -->
     <div class="position-fixed top-0 end-0 p-3" style="z-index: 1080">
-      <div
-        v-if="toast.show"
-        class="toast show align-items-center text-white border-0 shadow-lg"
-        :class="toast.type === 'success' ? 'bg-success' : 'bg-danger'"
-        role="alert"
-        aria-live="assertive"
-        aria-atomic="true"
-      >
+      <div v-if="toast.show" class="toast show align-items-center text-white border-0 shadow-lg"
+        :class="toast.type === 'success' ? 'bg-success' : 'bg-danger'" role="alert" aria-live="assertive"
+        aria-atomic="true">
         <div class="d-flex">
           <div class="toast-body fw-bold">
-            <i
-              class="bi me-2 align-middle text-warning"
-              :class="
-                toast.type === 'success'
-                  ? 'bi-check-circle-fill'
-                  : 'bi-exclamation-triangle-fill'
-              "
-            ></i>
+            <i class="bi me-2 align-middle text-warning" :class="toast.type === 'success'
+              ? 'bi-check-circle-fill'
+              : 'bi-exclamation-triangle-fill'
+              "></i>
             {{ toast.message }}
           </div>
-          <button
-            type="button"
-            class="btn-close btn-close-white me-2 m-auto"
-            @click="toast.show = false"
-          ></button>
+          <button type="button" class="btn-close btn-close-white me-2 m-auto" @click="toast.show = false"></button>
         </div>
       </div>
     </div>

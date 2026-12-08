@@ -1,6 +1,35 @@
 import { defineStore } from 'pinia';
 import api from '../services/api';
 
+// JWT Token içinden rol bilgisini güvenli şekilde çözen yardımcı fonksiyon
+function parseRoleFromToken(token) {
+  if (!token) return null;
+  try {
+    const base64Url = token.split('.')[1];
+    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+    const jsonPayload = decodeURIComponent(
+      atob(base64)
+        .split('')
+        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
+        .join('')
+    );
+    const payload = JSON.parse(jsonPayload);
+
+    //Token içindeki olası tüm rol alanlarını kontrol et
+    const roleClaim =
+      payload.role ||
+      payload.Role ||
+      payload.roles ||
+      payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+      null;
+
+    //Eğer rol dizi olarak geldiyse ilk elemanı al, tekil ise doğrudan döndür
+    return Array.isArray(roleClaim) ? roleClaim[0] : roleClaim;
+  } catch {
+    return null;
+  }
+}
+
 export const useUserStore = defineStore('user', {
   state: () => ({
     user: null,
@@ -16,6 +45,12 @@ export const useUserStore = defineStore('user', {
       return `${state.user.firstName} ${state.user.lastName}`.trim();
     },
     isAuthenticated: (state) => !!state.token,
+    //Kullanıcının admin yetkisine sahip olup olmadığını kontrol eder
+    isAdmin: (state) => {
+      const userRole = state.user?.role || state.user?.Role || parseRoleFromToken(state.token);
+      if (!userRole) return false;
+      return String(userRole).toLowerCase() === 'admin';
+    },
   },
 
   actions: {
@@ -24,7 +59,7 @@ export const useUserStore = defineStore('user', {
       this.loading = true;
       try {
         const response = await api.post('/auth/login', credentials);
-        
+
         //Backend'den gelen token yapınıza göre düzenleyin 
         const tokenValue = response.data.token || response.data;
         localStorage.setItem('userToken', tokenValue);
