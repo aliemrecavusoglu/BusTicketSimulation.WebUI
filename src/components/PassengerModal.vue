@@ -1,118 +1,68 @@
 <template>
-  <div
-    v-if="show"
-    class="modal fade show d-block"
-    tabindex="-1"
-    style="background-color: rgba(0, 0, 0, 0.6); overflow-y: auto"
-  >
+  <div v-if="show" class="modal fade show d-block" tabindex="-1"
+    style="background-color: rgba(0, 0, 0, 0.6); overflow-y: auto">
     <div class="modal-dialog modal-dialog-centered modal-lg">
       <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
         <div class="modal-header bg-primary text-white py-3">
           <h5 class="modal-title fw-bold">
             <i class="bi bi-people-fill me-2"></i>Yolcu Bilgileri
           </h5>
-          <button
-            type="button"
-            class="btn-close btn-close-white"
-            @click="emit('close')"
-          ></button>
+          <button type="button" class="btn-close btn-close-white" @click="emit('close')"></button>
         </div>
 
         <div class="modal-body p-4 bg-light">
           <form @submit.prevent="proceedToPayment">
             <!-- Seçilen her koltuk için döngü ile form oluşturuluyor -->
-            <div
-              v-for="(seat, index) in passengers"
-              :key="seat.seatNumber"
-              class="card border-0 shadow-sm mb-4"
-            >
-              <div
-                class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center"
-              >
+            <div v-for="(seat, index) in passengers" :key="seat.seatNumber" class="card border-0 shadow-sm mb-4">
+              <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
                 <h6 class="mb-0 fw-bold text-primary">
                   {{ index + 1 }}. Yolcu Bilgileri
                 </h6>
-                <span
-                  class="badge"
-                  :class="seat.gender === 'Erkek' ? 'bg-primary' : 'bg-danger'"
-                >
+                <span class="badge" :class="seat.gender === 'Erkek' ? 'bg-primary' : 'bg-danger'">
                   Koltuk: #{{ seat.seatNumber }} ({{ seat.gender }})
                 </span>
               </div>
 
               <div class="card-body row g-3">
                 <div class="col-md-6">
-                  <label class="form-label small fw-bold text-muted"
-                    >Ad <span class="text-danger">*</span></label
-                  >
-                  <input
-                    v-model="seat.firstName"
-                    @input="seat.firstName = seat.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
-                    type="text"
-                    class="form-control"
-                    required
-                    placeholder="Yolcunun Adı"
-                  />
+                  <label class="form-label small fw-bold text-muted">Ad <span class="text-danger">*</span></label>
+                  <input v-model="seat.firstName"
+                    @input="seat.firstName = seat.firstName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')" type="text"
+                    class="form-control" required placeholder="Yolcunun Adı" />
                 </div>
 
                 <div class="col-md-6">
-                  <label class="form-label small fw-bold text-muted"
-                    >Soyad <span class="text-danger">*</span></label
-                  >
-                  <input
-                    v-model="seat.lastName"
-                    @input="seat.lastName = seat.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')"
-                    type="text"
-                    class="form-control"
-                    required
-                    placeholder="Yolcunun Soyadı"
-                  />
+                  <label class="form-label small fw-bold text-muted">Soyad <span class="text-danger">*</span></label>
+                  <input v-model="seat.lastName"
+                    @input="seat.lastName = seat.lastName.replace(/[^a-zA-ZçğıöşüÇĞİÖŞÜ\s]/g, '')" type="text"
+                    class="form-control" required placeholder="Yolcunun Soyadı" />
                 </div>
 
                 <div class="col-md-6">
-                  <label class="form-label small fw-bold text-muted"
-                    >T.C. Kimlik No <span class="text-danger">*</span></label
-                  >
-                  <input
-                    v-model="seat.tcIdentity"
-                    type="text"
-                    class="form-control"
-                    required
-                    maxlength="11"
-                    minlength="11"
-                    placeholder="11 Haneli TC Kimlik No"
-                    @input="
+                  <label class="form-label small fw-bold text-muted">T.C. Kimlik No <span
+                      class="text-danger">*</span></label>
+                  <input v-model="seat.tcIdentity" type="text" class="form-control" required maxlength="11"
+                    minlength="11" placeholder="11 Haneli TC Kimlik No" @input="
                       seat.tcIdentity = seat.tcIdentity.replace(/\D/g, '')
-                    "
-                  />
+                      " />
                 </div>
 
                 <!-- Sadece 1. Yolcu İçin İletişim Bilgileri (Bilet sahibi) -->
                 <template v-if="index === 0">
                   <div class="col-md-6">
-                    <label class="form-label small fw-bold text-muted"
-                      >Telefon <span class="text-danger">*</span></label
-                    >
-                    <input
-                      v-model="seat.phone"
-                      @input="formatPhoneNumber(seat, $event)"
-                      type="tel"
-                      class="form-control"
-                      required
-                      maxlength="13"
-                      placeholder="5XX XXX XX XX"
-                    />
+                    <label class="form-label small fw-bold text-muted">Telefon <span
+                        class="text-danger">*</span></label>
+                    <input v-model="seat.phone" @input="formatPhoneNumber(seat, $event)" type="tel" class="form-control"
+                      required minlength="13" maxlength="13" pattern="5[0-9]{2} [0-9]{3} [0-9]{2} [0-9]{2}"
+                      title="Telefon numarası başında 0 olmadan 10 haneli (5XX XXX XX XX) olmalıdır."
+                      placeholder="5XX XXX XX XX" />
                   </div>
                 </template>
               </div>
             </div>
 
             <div class="d-flex gap-2 justify-content-end mt-2">
-              <button
-                type="button"
-                class="btn btn-outline-secondary fw-bold"
-                @click="emit('close')"
-              >
+              <button type="button" class="btn btn-outline-secondary fw-bold" @click="emit('close')">
                 Geri Dön
               </button>
               <button type="submit" class="btn btn-success fw-bold px-4">
@@ -195,6 +145,18 @@ const formatPhoneNumber = (seat, event) => {
 const proceedToPayment = () => {
   //1. Yolcunun telefon numarasını al (Ana iletişim numarası)
   const primaryPhone = passengers.value[0].phone;
+
+  //Boşlukları temizleyerek telefon numarasının 5 ile başlayan 10 haneli bir numara olduğunu doğrula
+  const rawDigits = primaryPhone.replace(/\D/g, "");
+  if (!/^5[0-9]{9}$/.test(rawDigits)) {
+    if (showNotification) {
+      showNotification(
+        "Telefon numarası başında 0 olmadan 10 haneli (5XX XXX XX XX) girilmelidir!",
+        "error"
+      );
+    }
+    return;
+  }
 
   //Tüm yolcuları dön ve telefonu boş olanlara (yani 2., 3. yolculara) bu numarayı kopyala
   passengers.value.forEach((passenger) => {
